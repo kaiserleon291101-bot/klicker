@@ -15,6 +15,9 @@
   #btn { width: 220px; height: 220px; border-radius: 50%; border: none; font-size: 28px; font-weight: 700; color: #fff;
          background: radial-gradient(circle at 30% 30%, #fbbf24, #d97706); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
   #btn:active { transform: scale(.94); }
+  #upgrade { padding: 16px 28px; border-radius: 16px; border: none; font-size: 18px; font-weight: 700; color: #fff; background: #2563eb; text-align: center; }
+  #upgrade:disabled { background: #334155; opacity: .6; }
+  #upgrade small { display: block; font-weight: 400; opacity: .8; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -23,14 +26,30 @@
     <div id="balance">$0</div>
   </div>
   <button id="btn">+ $1</button>
+  <button id="upgrade"></button>
 <script>
+  const UPGRADE_COST = 100, MAX_UPGRADES = 5;
   let balance = Number(localStorage.getItem('balance')) || 0;
+  let upgrades = Math.min(Number(localStorage.getItem('upgrades')) || 0, MAX_UPGRADES);
   const el = document.getElementById('balance');
-  const render = () => el.textContent = '$' + balance.toLocaleString('de-DE');
-  document.getElementById('btn').addEventListener('click', () => {
-    balance += 1;
-    localStorage.setItem('balance', balance);
-    render();
+  const btn = document.getElementById('btn');
+  const up = document.getElementById('upgrade');
+  const save = () => { localStorage.setItem('balance', balance); localStorage.setItem('upgrades', upgrades); };
+  function render() {
+    const perClick = 1 + upgrades;
+    el.textContent = '$' + balance.toLocaleString('de-DE');
+    btn.textContent = '+ $' + perClick;
+    if (upgrades >= MAX_UPGRADES) {
+      up.innerHTML = 'Klick verbessern<small>Maximal (' + upgrades + '/' + MAX_UPGRADES + ')</small>';
+      up.disabled = true;
+    } else {
+      up.innerHTML = 'Klick verbessern – $' + UPGRADE_COST + '<small>+$1 pro Klick (' + upgrades + '/' + MAX_UPGRADES + ')</small>';
+      up.disabled = balance < UPGRADE_COST;
+    }
+  }
+  btn.addEventListener('click', () => { balance += 1 + upgrades; save(); render(); });
+  up.addEventListener('click', () => {
+    if (upgrades < MAX_UPGRADES && balance >= UPGRADE_COST) { balance -= UPGRADE_COST; upgrades++; save(); render(); }
   });
   render();
 </script>
