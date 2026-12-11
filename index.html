@@ -48,6 +48,7 @@
     <div class="stats">
       <div class="stat">Ruf<b id="rep"></b></div>
       <div class="stat">Vorrat<b id="stock"></b></div>
+      <div class="stat">Kunden<b id="cust"></b></div>
       <div class="stat">Heute<b id="today"></b></div>
     </div>
   </header>
@@ -66,7 +67,7 @@
   const WAGE = 15, RENT = 20, STAFF_COST = 50, STOCK_COST = 1;
   const KEY = 'cafeboss.v1';
   const fresh = () => ({ money: 300, day: 1, t: 0, rep: 30, stock: 20, price: 3, staff: 1, machine: 0, deco: 0,
-    ads: 0, dayRev: 0, dayCust: 0, dayLost: 0, won: false, log: ['Dein Café eröffnet. Viel Erfolg, Chef!'] });
+    ads: 0, dayRev: 0, dayCust: 0, dayLost: 0, lostCap: 0, lostStock: 0, nowArr: 0, nowServed: 0, nowLost: 0, lastDay: null, won: false, log: ['Dein Café eröffnet. Viel Erfolg, Chef!'] });
   let S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}'));
   let tab = 'cafe', paused = false, acc = 0;
 
@@ -89,12 +90,15 @@
     const want = demand() * (0.6 + Math.random() * 0.8);
     let arriving = Math.floor(want + Math.random());
     let canServe = Math.floor(capacity() + Math.random());
+    S.nowArr = arriving; S.nowServed = 0; S.nowLost = 0;
     for (let i = 0; i < arriving; i++) {
       if (i < canServe && S.stock > 0) {
+        S.nowServed++;
         S.stock--; S.money += S.price; S.dayRev += S.price; S.dayCust++;
         S.rep = clamp(S.rep + (S.price <= fairPrice() * 1.2 ? 0.06 : -0.03), 0, 100);
       } else {
-        S.dayLost++; S.rep = clamp(S.rep - 0.2, 0, 100);
+        S.dayLost++; S.nowLost++; S.rep = clamp(S.rep - 0.2, 0, 100);
+        if (S.stock <= 0) S.lostStock++; else S.lostCap++;
       }
     }
     S.t++;
@@ -109,9 +113,10 @@
     if (S.dayLost) msg += ', ' + S.dayLost + ' verloren';
     msg += '. Kosten ' + fmt(wages + RENT) + '.';
     addLog(msg);
+    S.lastDay = { rev: S.dayRev, cust: S.dayCust, lost: S.dayLost, lostCap: S.lostCap, lostStock: S.lostStock, cost: wages + RENT };
     if (S.ads > 0) S.ads--;
     randomEvent();
-    S.day++; S.t = 0; S.dayRev = 0; S.dayCust = 0; S.dayLost = 0;
+    S.day++; S.t = 0; S.dayRev = 0; S.dayCust = 0; S.dayLost = 0; S.lostCap = 0; S.lostStock = 0;
     if (S.money < 0) return gameOver();
     if (!S.won && S.money >= WIN_GOAL) {
       S.won = true;
@@ -161,6 +166,10 @@
     const m = $('main');
     if (tab === 'cafe') {
       m.innerHTML =
+        '<div class="card"><h3>Live im Café</h3><small>Letzte Sekunde</small>' +
+        '<div class="row"><span>Gekommen</span><b id="nArr"></b></div><div class="row"><span>Bedient</span><b id="nServed"></b></div><div class="row"><span>Verloren</span><b id="nLost"></b></div>' +
+        '<div class="row"><span>Heute bedient</span><b id="tServed"></b></div><div class="row"><span>Heute verloren</span><b id="tLost"></b></div>' +
+        '<small style="margin:8px 0 0" id="lostWhy"></small></div>' +
         '<div class="card"><h3>Kaffeepreis</h3><small>Zu teuer = weniger Kunden. Fairer Preis aktuell: <span id="fair"></span></small>' +
         '<div class="row"><button data-act="priceDown" class="alt">−</button><div class="price" id="price"></div><button data-act="priceUp" class="alt">+</button></div></div>' +
         '<div class="card"><h3>Vorräte einkaufen</h3><small>Jeder Kaffee braucht 1 Vorrat. Ohne Vorrat verlierst du Kunden und Ruf.</small>' +
@@ -175,6 +184,10 @@
         '<div class="card"><h3>Mitarbeiter: ' + S.staff + ' / ' + MAX_STAFF + '</h3><small>Jeder Mitarbeiter bedient mehr Kunden, kostet aber ' + fmt(WAGE) + ' pro Tag.</small>' +
         '<div class="row"><button data-act="fire" class="alt"' + (S.staff <= 0 ? ' disabled' : '') + '>Entlassen</button>' +
         '<button data-act="hire" data-cost="' + STAFF_COST + '"' + (S.staff >= MAX_STAFF ? ' disabled' : '') + '>Einstellen · ' + fmt(STAFF_COST) + '</button></div></div>' +
+        '<div class="card"><h3>Was bringt ein Mitarbeiter?</h3><div class="row"><span>Bedient pro Tag (max.)</span><b id="perStaffC"></b></div>' +
+        '<div class="row"><span>Mögliche Einnahmen</span><b id="perStaffR"></b></div><div class="row"><span>Gehalt</span><b>' + fmt(WAGE) + '</b></div>' +
+        '<div class="row"><span>Gewinn pro Mitarbeiter</span><b id="perStaffP"></b></div>' +
+        '<small style="margin-top:8px">Nur nutzbar, wenn genug Kunden da sind und Vorrat vorhanden ist.</small></div>' +
         '<div class="card"><h3>Kapazität</h3><div class="row"><span>Kunden pro Sekunde</span><b id="cap"></b></div><div class="row"><span>Nachfrage pro Sekunde</span><b id="dem"></b></div>' +
         '<small style="margin-top:8px">Ist die Nachfrage höher als die Kapazität, brauchst du mehr Personal oder eine bessere Maschine.</small></div>';
     } else if (tab === 'build') {
@@ -208,6 +221,14 @@
     set('fair', '$' + fairPrice().toFixed(2).replace('.', ','));
     set('adsleft', S.ads > 0 ? 'Läuft noch ' + S.ads + ' Tag(e).' : '');
     set('wages', fmt(S.staff * WAGE));
+    set('cust', S.dayCust + (S.dayLost ? ' / -' + S.dayLost : ''));
+    set('nArr', S.nowArr); set('nServed', S.nowServed); set('nLost', S.nowLost);
+    set('tServed', S.dayCust); set('tLost', S.dayLost);
+    set('lostWhy', S.dayLost ? 'Verloren: ' + S.lostCap + 'x zu wenig Personal/Maschine, ' + S.lostStock + 'x kein Vorrat.' : '');
+    const pc = 0.8 * DAY_SECONDS;
+    set('perStaffC', Math.round(pc) + ' Kunden');
+    set('perStaffR', fmt(pc * S.price));
+    set('perStaffP', fmt(pc * (S.price - STOCK_COST) - WAGE));
     set('cap', capacity().toFixed(1).replace('.', ','));
     set('dem', demand().toFixed(1).replace('.', ','));
     set('pause', paused ? '▶ Fortsetzen' : '⏸ Pause');
