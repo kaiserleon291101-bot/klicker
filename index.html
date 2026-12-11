@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Klicker">
+<title>Klicker</title>
+<style>
+  * { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0f172a; color: #fff; font-family: -apple-system, system-ui, sans-serif; touch-action: manipulation; overflow: hidden; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; }
+  .label { font-size: 18px; opacity: .6; text-align: center; }
+  #balance { font-size: 56px; font-weight: 800; color: #4ade80; text-align: center; }
+  #btn { width: 220px; height: 220px; border-radius: 50%; border: none; font-size: 28px; font-weight: 700; color: #fff;
+         background: radial-gradient(circle at 30% 30%, #fbbf24, #d97706); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  #btn:active { transform: scale(.94); }
+</style>
+</head>
+<body>
+  <div>
+    <div class="label">Kontostand</div>
+    <div id="balance">$0</div>
+  </div>
+  <button id="btn">+ $1</button>
+<script>
+  let balance = Number(localStorage.getItem('balance')) || 0;
+  const el = document.getElementById('balance');
+  const render = () => el.textContent = '$' + balance.toLocaleString('de-DE');
+  document.getElementById('btn').addEventListener('click', () => {
+    balance += 1;
+    localStorage.setItem('balance', balance);
+    render();
+  });
+  render();
+</script>
+</body>
+</html>
