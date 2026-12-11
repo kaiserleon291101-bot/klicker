@@ -4,91 +4,240 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Klicker">
-<title>Klicker</title>
+<meta name="apple-mobile-web-app-title" content="Café Boss">
+<title>Café Boss</title>
 <style>
   * { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0f172a; color: #fff; font-family: -apple-system, system-ui, sans-serif; touch-action: manipulation; overflow: hidden; }
-  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; }
-  .label { font-size: 18px; opacity: .6; text-align: center; }
-  #balance { font-size: 56px; font-weight: 800; color: #4ade80; text-align: center; }
-  #btn { width: 220px; height: 220px; border-radius: 50%; border: none; font-size: 28px; font-weight: 700; color: #fff;
-         background: radial-gradient(circle at 30% 30%, #fbbf24, #d97706); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
-  #btn:active { transform: scale(.94); }
-  #open-shop { padding: 16px 36px; border-radius: 16px; border: none; font-size: 20px; font-weight: 700; color: #fff; background: #2563eb; }
-  #shop { position: fixed; inset: 0; background: #0f172a; display: none; flex-direction: column; padding: 24px 20px; gap: 14px; overflow-y: auto; }
-  #shop.open { display: flex; }
-  #shop h2 { margin: 0; text-align: center; }
-  #shop-balance { text-align: center; font-size: 28px; font-weight: 800; color: #4ade80; }
-  .item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 16px; background: #1e293b; }
-  .item b { font-size: 18px; }
-  .item small { display: block; opacity: .7; margin-top: 4px; }
-  .buy { flex-shrink: 0; padding: 12px 18px; border-radius: 12px; border: none; font-size: 16px; font-weight: 700; color: #fff; background: #2563eb; }
-  .buy:disabled { background: #334155; opacity: .6; }
-  #close { margin-top: auto; padding: 14px; border-radius: 14px; border: none; font-size: 18px; font-weight: 700; color: #fff; background: #475569; }
+  #app { display: flex; flex-direction: column; height: 100%; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  header { padding: 14px 16px 10px; background: #1e293b; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; }
+  #money { font-size: 34px; font-weight: 800; color: #4ade80; }
+  #money.neg { color: #f87171; }
+  #day { opacity: .7; font-size: 15px; }
+  .bar { height: 8px; border-radius: 4px; background: #334155; margin-top: 8px; overflow: hidden; }
+  .bar > div { height: 100%; background: #38bdf8; width: 0; }
+  .stats { display: flex; gap: 8px; margin-top: 10px; font-size: 13px; }
+  .stat { flex: 1; background: #0f172a; border-radius: 10px; padding: 8px; text-align: center; }
+  .stat b { display: block; font-size: 17px; margin-top: 2px; }
+  main { flex: 1; overflow-y: auto; padding: 14px 16px; }
+  .card { background: #1e293b; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 4px; font-size: 17px; }
+  .card small { opacity: .7; display: block; margin-bottom: 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  button { font: inherit; color: #fff; border: none; border-radius: 12px; padding: 12px 16px; font-weight: 700; background: #2563eb; }
+  button:active { transform: scale(.96); }
+  button:disabled { background: #334155; opacity: .55; }
+  button.alt { background: #475569; }
+  .price { font-size: 28px; font-weight: 800; min-width: 80px; text-align: center; }
+  .log { font-size: 14px; opacity: .85; line-height: 1.5; }
+  .log div { padding: 4px 0; border-bottom: 1px solid #334155; }
+  nav { display: flex; background: #1e293b; padding-bottom: 4px; }
+  nav button { flex: 1; border-radius: 0; background: transparent; padding: 14px 4px; font-size: 14px; opacity: .6; }
+  nav button.on { opacity: 1; color: #38bdf8; }
+  #overlay { position: fixed; inset: 0; background: rgba(15,23,42,.94); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 30px; }
+  #overlay.show { display: flex; }
+  #overlay h1 { margin: 0; font-size: 34px; }
 </style>
 </head>
 <body>
-  <div>
-    <div class="label">Kontostand</div>
-    <div id="balance">$0</div>
-  </div>
-  <button id="btn">+ $1</button>
-  <button id="open-shop">Upgrades</button>
+<div id="app">
+  <header>
+    <div class="top"><div id="money">$0</div><div id="day"></div></div>
+    <div class="bar"><div id="daybar"></div></div>
+    <div class="stats">
+      <div class="stat">Ruf<b id="rep"></b></div>
+      <div class="stat">Vorrat<b id="stock"></b></div>
+      <div class="stat">Heute<b id="today"></b></div>
+    </div>
+  </header>
+  <main id="main"></main>
+  <nav>
+    <button data-tab="cafe">☕ Café</button>
+    <button data-tab="team">👥 Team</button>
+    <button data-tab="build">🛠 Ausbau</button>
+    <button data-tab="log">📰 News</button>
+  </nav>
+</div>
+<div id="overlay"><h1 id="ov-title"></h1><div id="ov-text"></div><button id="ov-btn">OK</button></div>
 
-  <div id="shop">
-    <h2>Upgrades</h2>
-    <div id="shop-balance"></div>
-    <div id="items"></div>
-    <button id="close">Zurück</button>
-  </div>
 <script>
-  const MAX = 5;
-  const UPGRADES = [
-    { id: 'click', name: 'Klick verbessern', cost: 100, desc: '+$1 pro Klick' },
-    { id: 'auto', name: 'Automatisierung', cost: 250, desc: '+1 automatischer Klick pro Sekunde' },
-  ];
-  const state = { balance: 0, click: 0, auto: 0 };
-  for (const k in state) state[k] = Number(localStorage.getItem(k)) || 0;
-  state.click = Math.min(state.click, MAX);
-  state.auto = Math.min(state.auto, MAX);
+  const DAY_SECONDS = 20, WIN_GOAL = 5000, MAX_LVL = 5, MAX_STAFF = 6;
+  const WAGE = 15, RENT = 20, STAFF_COST = 50, STOCK_COST = 1;
+  const KEY = 'cafeboss.v1';
+  const fresh = () => ({ money: 300, day: 1, t: 0, rep: 30, stock: 20, price: 3, staff: 1, machine: 0, deco: 0,
+    ads: 0, dayRev: 0, dayCust: 0, dayLost: 0, won: false, log: ['Dein Café eröffnet. Viel Erfolg, Chef!'] });
+  let S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}'));
+  let tab = 'cafe', paused = false, acc = 0;
 
   const $ = id => document.getElementById(id);
-  const save = () => { for (const k in state) localStorage.setItem(k, state[k]); };
-  const perClick = () => 1 + state.click;
-  const fmt = n => '$' + n.toLocaleString('de-DE');
+  const fmt = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('de-DE');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+  const addLog = m => { S.log.unshift('Tag ' + S.day + ': ' + m); S.log.length = Math.min(S.log.length, 30); };
 
-  function render() {
-    $('balance').textContent = fmt(state.balance);
-    $('shop-balance').textContent = fmt(state.balance);
-    $('btn').textContent = '+ ' + fmt(perClick());
-    $('items').innerHTML = '';
-    for (const u of UPGRADES) {
-      const level = state[u.id], maxed = level >= MAX;
-      const row = document.createElement('div');
-      row.className = 'item';
-      row.style.marginBottom = '12px';
-      row.innerHTML = '<div><b>' + u.name + '</b><small>' + u.desc + ' (' + level + '/' + MAX + ')</small></div>';
-      const b = document.createElement('button');
-      b.className = 'buy';
-      b.textContent = maxed ? 'Maximal' : fmt(u.cost);
-      b.disabled = maxed || state.balance < u.cost;
-      b.onclick = () => {
-        if (state[u.id] < MAX && state.balance >= u.cost) { state.balance -= u.cost; state[u.id]++; save(); render(); }
-      };
-      row.appendChild(b);
-      $('items').appendChild(row);
+  const fairPrice = () => 3 + S.machine * 0.5 + S.rep / 40;
+  const capacity = () => 0.5 + S.staff * 0.8 + S.machine * 0.5;
+  const demand = () => {
+    const priceFactor = clamp(1.5 - 0.5 * S.price / fairPrice(), 0, 1.5);
+    return (0.4 + S.rep / 100 * 2 + S.deco * 0.1) * priceFactor * (S.ads > 0 ? 1.6 : 1);
+  };
+  const upCost = (base, lvl) => base * (lvl + 1);
+
+  function tick() {
+    // zufällige Kundenmenge pro Sekunde um den Erwartungswert
+    const want = demand() * (0.6 + Math.random() * 0.8);
+    let arriving = Math.floor(want + Math.random());
+    let canServe = Math.floor(capacity() + Math.random());
+    for (let i = 0; i < arriving; i++) {
+      if (i < canServe && S.stock > 0) {
+        S.stock--; S.money += S.price; S.dayRev += S.price; S.dayCust++;
+        S.rep = clamp(S.rep + (S.price <= fairPrice() * 1.2 ? 0.06 : -0.03), 0, 100);
+      } else {
+        S.dayLost++; S.rep = clamp(S.rep - 0.2, 0, 100);
+      }
     }
+    S.t++;
+    if (S.t >= DAY_SECONDS) endDay();
+    save(); live();
   }
 
-  $('btn').addEventListener('click', () => { state.balance += perClick(); save(); render(); });
-  $('open-shop').addEventListener('click', () => $('shop').classList.add('open'));
-  $('close').addEventListener('click', () => $('shop').classList.remove('open'));
+  function endDay() {
+    const wages = S.staff * WAGE;
+    S.money -= wages + RENT;
+    let msg = 'Umsatz ' + fmt(S.dayRev) + ', ' + S.dayCust + ' Kunden';
+    if (S.dayLost) msg += ', ' + S.dayLost + ' verloren';
+    msg += '. Kosten ' + fmt(wages + RENT) + '.';
+    addLog(msg);
+    if (S.ads > 0) S.ads--;
+    randomEvent();
+    S.day++; S.t = 0; S.dayRev = 0; S.dayCust = 0; S.dayLost = 0;
+    if (S.money < 0) return gameOver();
+    if (!S.won && S.money >= WIN_GOAL) {
+      S.won = true;
+      showOverlay('🏆 Gewonnen!', 'Du hast ' + fmt(WIN_GOAL) + ' erreicht. Du kannst weiterspielen.', () => {});
+    }
+    if (tab === 'log' || tab === 'cafe') render();
+  }
 
-  // Automatisierung: jede Stufe = 1 Klick pro Sekunde
+  function randomEvent() {
+    if (Math.random() > 0.3) return;
+    const events = [
+      () => { const g = 40 + Math.floor(Math.random() * 60); S.money += g; addLog('🎉 Ein Influencer postet über dich: +' + fmt(g)); S.rep = clamp(S.rep + 4, 0, 100); },
+      () => { const c = 30 + Math.floor(Math.random() * 40); S.money -= c; addLog('🔧 Kaffeemaschine kaputt: Reparatur ' + fmt(c)); },
+      () => { S.rep = clamp(S.rep - 5, 0, 100); addLog('😡 Schlechte Online-Bewertung: Ruf sinkt.'); },
+      () => { S.rep = clamp(S.rep + 5, 0, 100); addLog('⭐ Tolle Kritik in der Zeitung: Ruf steigt.'); },
+      () => { const l = Math.min(S.stock, 8); S.stock -= l; if (l) addLog('🐭 Schädlinge: ' + l + ' Vorräte verdorben.'); },
+    ];
+    events[Math.floor(Math.random() * events.length)]();
+  }
+
+  function gameOver() {
+    showOverlay('💸 Pleite!', 'Dein Café hat nach ' + (S.day - 1) + ' Tagen kein Geld mehr.', () => { S = fresh(); save(); render(); live(); }, 'Neu starten');
+  }
+
+  function showOverlay(title, text, cb, label) {
+    paused = true;
+    $('ov-title').textContent = title; $('ov-text').textContent = text; $('ov-btn').textContent = label || 'Weiter';
+    $('ov-btn').onclick = () => { $('overlay').classList.remove('show'); paused = false; cb(); };
+    $('overlay').classList.add('show');
+  }
+
+  // Aktionen
+  const actions = {
+    priceUp: () => { S.price = Math.round((S.price + 0.5) * 2) / 2; },
+    priceDown: () => { S.price = Math.max(1, Math.round((S.price - 0.5) * 2) / 2); },
+    buy20: () => { S.money -= 20 * STOCK_COST; S.stock += 20; },
+    buy100: () => { S.money -= 90; S.stock += 100; },
+    hire: () => { if (S.staff < MAX_STAFF) { S.money -= STAFF_COST; S.staff++; addLog('Neuer Mitarbeiter eingestellt.'); } },
+    fire: () => { if (S.staff > 0) { S.staff--; addLog('Ein Mitarbeiter wurde entlassen.'); } },
+    machine: () => { const c = upCost(150, S.machine); if (S.machine < MAX_LVL && S.money >= c) { S.money -= c; S.machine++; addLog('Neue Kaffeemaschine (Stufe ' + S.machine + ').'); } },
+    deco: () => { const c = upCost(120, S.deco); if (S.deco < MAX_LVL && S.money >= c) { S.money -= c; S.deco++; S.rep = clamp(S.rep + 3, 0, 100); addLog('Café verschönert (Stufe ' + S.deco + ').'); } },
+    ads: () => { if (S.money >= 60) { S.money -= 60; S.ads += 3; addLog('Werbekampagne gestartet (3 Tage).'); } },
+  };
+
+  function render() {
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    const m = $('main');
+    if (tab === 'cafe') {
+      m.innerHTML =
+        '<div class="card"><h3>Kaffeepreis</h3><small>Zu teuer = weniger Kunden. Fairer Preis aktuell: <span id="fair"></span></small>' +
+        '<div class="row"><button data-act="priceDown" class="alt">−</button><div class="price" id="price"></div><button data-act="priceUp" class="alt">+</button></div></div>' +
+        '<div class="card"><h3>Vorräte einkaufen</h3><small>Jeder Kaffee braucht 1 Vorrat. Ohne Vorrat verlierst du Kunden und Ruf.</small>' +
+        '<div class="row"><button data-act="buy20" data-cost="20">+20 · $20</button><button data-act="buy100" data-cost="90">+100 · $90</button></div></div>' +
+        '<div class="card"><h3>Werbung</h3><small>Mehr Kunden für 3 Tage. <span id="adsleft"></span></small>' +
+        '<button data-act="ads" data-cost="60">Kampagne · $60</button></div>' +
+        '<div class="card"><h3>Kosten pro Tag</h3><div class="row"><span>Miete</span><b>' + fmt(RENT) + '</b></div><div class="row"><span>Gehälter</span><b id="wages"></b></div></div>' +
+        '<div class="card"><button id="pause" class="alt" style="width:100%"></button></div>';
+      $('pause').onclick = () => { paused = !paused; live(); };
+    } else if (tab === 'team') {
+      m.innerHTML =
+        '<div class="card"><h3>Mitarbeiter: ' + S.staff + ' / ' + MAX_STAFF + '</h3><small>Jeder Mitarbeiter bedient mehr Kunden, kostet aber ' + fmt(WAGE) + ' pro Tag.</small>' +
+        '<div class="row"><button data-act="fire" class="alt"' + (S.staff <= 0 ? ' disabled' : '') + '>Entlassen</button>' +
+        '<button data-act="hire" data-cost="' + STAFF_COST + '"' + (S.staff >= MAX_STAFF ? ' disabled' : '') + '>Einstellen · ' + fmt(STAFF_COST) + '</button></div></div>' +
+        '<div class="card"><h3>Kapazität</h3><div class="row"><span>Kunden pro Sekunde</span><b id="cap"></b></div><div class="row"><span>Nachfrage pro Sekunde</span><b id="dem"></b></div>' +
+        '<small style="margin-top:8px">Ist die Nachfrage höher als die Kapazität, brauchst du mehr Personal oder eine bessere Maschine.</small></div>';
+    } else if (tab === 'build') {
+      const item = (id, name, desc, base, lvl) => {
+        const c = upCost(base, lvl), max = lvl >= MAX_LVL;
+        return '<div class="card"><h3>' + name + ' (' + lvl + '/' + MAX_LVL + ')</h3><small>' + desc + '</small>' +
+          '<button data-act="' + id + '" data-cost="' + c + '"' + (max ? ' disabled' : '') + '>' + (max ? 'Maximal' : 'Kaufen · ' + fmt(c)) + '</button></div>';
+      };
+      m.innerHTML = item('machine', 'Kaffeemaschine', 'Schneller bedienen und höherer fairer Preis.', 150, S.machine) +
+        item('deco', 'Einrichtung', 'Mehr Kunden und besserer Ruf.', 120, S.deco);
+    } else {
+      m.innerHTML = '<div class="card log">' + S.log.map(l => '<div>' + l + '</div>').join('') + '</div>' +
+        '<div class="card"><button id="reset" class="alt" style="width:100%">Spiel zurücksetzen</button></div>';
+      $('reset').onclick = () => { if (confirm('Wirklich alles zurücksetzen?')) { S = fresh(); save(); render(); live(); } };
+    }
+    live();
+  }
+
+  // aktualisiert nur Texte und Buttons, ohne die Ansicht neu aufzubauen
+  function live() {
+    $('money').textContent = fmt(S.money);
+    $('money').classList.toggle('neg', S.money < 0);
+    $('day').textContent = 'Tag ' + S.day + ' · Ziel ' + fmt(WIN_GOAL);
+    $('daybar').style.width = (S.t / DAY_SECONDS * 100) + '%';
+    $('rep').textContent = Math.round(S.rep) + '%';
+    $('stock').textContent = S.stock;
+    $('stock').style.color = S.stock < 5 ? '#f87171' : '';
+    $('today').textContent = fmt(S.dayRev);
+    const set = (id, v) => { const e = $(id); if (e) e.textContent = v; };
+    set('price', '$' + S.price.toFixed(2).replace('.', ','));
+    set('fair', '$' + fairPrice().toFixed(2).replace('.', ','));
+    set('adsleft', S.ads > 0 ? 'Läuft noch ' + S.ads + ' Tag(e).' : '');
+    set('wages', fmt(S.staff * WAGE));
+    set('cap', capacity().toFixed(1).replace('.', ','));
+    set('dem', demand().toFixed(1).replace('.', ','));
+    set('pause', paused ? '▶ Fortsetzen' : '⏸ Pause');
+    document.querySelectorAll('[data-cost]').forEach(b => {
+      const locked = (b.dataset.act === 'hire' && S.staff >= MAX_STAFF) ||
+        (b.dataset.act === 'machine' && S.machine >= MAX_LVL) || (b.dataset.act === 'deco' && S.deco >= MAX_LVL);
+      b.disabled = locked || S.money < Number(b.dataset.cost);
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-tab]');
+    if (t) { tab = t.dataset.tab; render(); return; }
+    const a = e.target.closest('[data-act]');
+    if (a && !a.disabled) {
+      const cost = Number(a.dataset.cost) || 0;
+      if (S.money < cost) return;
+      actions[a.dataset.act]();
+      S.money = Math.round(S.money * 100) / 100;
+      save(); render();
+    }
+  });
+
+  let last = performance.now();
   setInterval(() => {
-    if (state.auto > 0) { state.balance += state.auto * perClick(); save(); render(); }
-  }, 1000);
+    const now = performance.now();
+    acc += now - last; last = now;
+    if (acc > 5000) acc = 1000;
+    while (acc >= 1000) { acc -= 1000; if (!paused) tick(); }
+  }, 200);
 
   render();
 </script>
